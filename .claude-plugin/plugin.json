@@ -1,0 +1,10 @@
+{
+  "name": "swifttaste",
+  "version": "0.2.0",
+  "description": "Design direction for SwiftUI apps: four real designs from basic to wild, one locked style, checked in the Simulator.",
+  "author": { "name": "FireS0ldier", "url": "https://github.com/FireS0ldier" },
+  "homepage": "https://github.com/FireS0ldier/swifttaste",
+  "repository": "https://github.com/FireS0ldier/swifttaste",
+  "license": "MIT",
+  "keywords": ["swiftui", "ios", "design", "xcode", "simulator", "accessibility"]
+}

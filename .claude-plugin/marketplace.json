@@ -1,0 +1,12 @@
+{
+  "name": "swifttaste",
+  "description": "Design direction for SwiftUI apps built with coding agents.",
+  "owner": { "name": "FireS0ldier", "url": "https://github.com/FireS0ldier" },
+  "plugins": [
+    {
+      "name": "swifttaste",
+      "source": "./",
+      "description": "Four real SwiftUI designs from basic to wild, one locked style, checked in the Simulator."
+    }
+  ]
+}

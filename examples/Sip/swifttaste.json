@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "level": "pro",
+  "idea": "The day as a budget: every drink is one segment.",
+  "signature": "Segmented day bar",
+  "colors": {
+    "paper": { "light": "#FFFFFF", "dark": "#0E1112" },
+    "ink": { "light": "#121617", "dark": "#F0F3F4" },
+    "quiet": { "light": "#5F696D", "dark": "#98A3A7" },
+    "line": { "light": "#E2E7E9", "dark": "#262C2E" },
+    "accent": { "light": "#0B6E8A", "dark": "#55BBD6" }
+  },
+  "systemColors": ["black", "clear"],
+  "radii": [3],
+  "contrast": [
+    { "text": "ink", "on": "paper", "min": 7 },
+    { "text": "quiet", "on": "paper", "min": 4.5 },
+    { "text": "accent", "on": "paper", "min": 4.5 },
+    { "text": "paper", "on": "ink", "min": 7 }
+  ],
+  "never": ["Cards", "Icons beside section titles", "A second accent color"]
+}
