@@ -13,6 +13,7 @@ struct BoldScreen: View {
     private let middle = Color(light: 0x2B6474, dark: 0x143C49)
     private let glow = Color(light: 0xE09A5B, dark: 0x8A5A3A)
     @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 84
+    @ScaledMetric private var column: CGFloat = 300
 
     var body: some View {
         ScrollView {
@@ -40,18 +41,22 @@ struct BoldScreen: View {
         .background {
             LinearGradient(stops: [.init(color: deep, location: 0), .init(color: middle, location: 0.72), .init(color: glow, location: 1)],
                            startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .horizontal) // iPhone Duo keeps its status bar at the side
         }
     }
 
     private var drinks: some View {
         VStack(alignment: .leading, spacing: 18) {
             if day.drinks.isEmpty { Text("Nothing yet. Your line starts with the first glass.").foregroundStyle(quiet) }
-            ForEach(day.drinks.reversed()) { drink in
-                HStack {
-                    Text(drink.name).font(.headline)
-                    Text(clock(drink.hour)).font(.subheadline).monospacedDigit().foregroundStyle(quiet)
-                    Spacer()
-                    Text("\(drink.milliliters) ml").monospacedDigit().foregroundStyle(quiet)
+            // A second column on wide displays, so a name and its number stay close together.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 56)], spacing: 18) {
+                ForEach(day.drinks.reversed()) { drink in
+                    HStack {
+                        Text(drink.name).font(.headline)
+                        Text(clock(drink.hour)).font(.subheadline).monospacedDigit().foregroundStyle(quiet)
+                        Spacer()
+                        Text("\(drink.milliliters) ml").monospacedDigit().foregroundStyle(quiet)
+                    }
                 }
             }
             Text("Goal reached \(day.streak) days in a row").font(.subheadline).foregroundStyle(quiet)
@@ -60,7 +65,9 @@ struct BoldScreen: View {
         .padding(.top, 64)
         .padding(.bottom, 32)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(surface, in: .rect(topLeadingRadius: 32, topTrailingRadius: 32))
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32).fill(surface).ignoresSafeArea(edges: .horizontal)
+        }
         .overlay(alignment: .top) {
             Button(action: addDrink) {
                 Image(systemName: "plus").font(.title.weight(.semibold)).foregroundStyle(deep)

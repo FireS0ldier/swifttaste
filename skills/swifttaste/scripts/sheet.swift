@@ -60,7 +60,9 @@ var x = gap
 for (item, width) in zip(items, widths) {
     let frame = NSRect(x: x, y: gap, width: width, height: height)
     context.saveGraphicsState()
-    NSBezierPath(roundedRect: frame, xRadius: width * 0.12, yRadius: width * 0.12).addClip()
+    // Tall phones have rounder corners than the nearly square displays of a folding phone or an iPad.
+    let short = min(width, height), radius = short * (max(width, height) / short > 1.8 ? 0.12 : 0.06)
+    NSBezierPath(roundedRect: frame, xRadius: radius, yRadius: radius).addClip()
     item.rep.draw(in: frame)
     context.restoreGraphicsState()
     (item.label as NSString).draw(at: NSPoint(x: x + 4, y: gap + height + header * 0.3), withAttributes: [

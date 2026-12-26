@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""SwiftTaste command line: check, contrast, validate, shoot, sheet, hook. Python 3.9+, no dependencies."""
+"""SwiftTaste command line: check, contrast, validate, shoot, targets, sheet, hook. Python 3.9+, no dependencies."""
 import argparse
 import colorsys
+import contextlib
 import hashlib
 import json
 import os
@@ -11,10 +12,13 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional, Set, Tuple
+from typing import Dict, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 LEVELS = ("basic", "pro", "bold", "wild")
 VARIANTS = ("light", "dark", "large", "empty", "bottom")
+STILL = "still"  # with Reduce Motion
+MIN_TARGET = 44  # points, from the Human Interface Guidelines
+TARGETS_FILE = "tmp/swifttaste-targets.json"
 FILL = re.compile(r"fill(\d{1,3})")
 TASTE_FILE = "swifttaste.json"
 LAB_DIR = "TasteLab"
@@ -47,6 +51,7 @@ SAMPLE_FILE = re.compile(r"(?:Preview|Sample|Mock|Fixture)|Tests(?![a-z])")
 PREVIEW = re.compile(r"^\s*(?:#Preview\b|struct \w+: PreviewProvider)", re.M)
 DYNAMIC_COLOR = re.compile(r"\bUIColor\s*(?:\(\s*dynamicProvider:\s*)?\{(?!\s*@Sendable)")
 NOT_A_CLOSURE = re.compile(r"(?:->|\bextension|\b(?:var|let)\s+\w+\s*:|\bclass\s+\w+\s*:)\s*$")
+ENDLESS = re.compile(r"\brepeatForever\b|\bTimelineView\(\s*\.animation\b|\brepeating:\s*true\b|\bphaseAnimator\((?![^{\n]*\btrigger:)")
 STRING = re.compile(r'"(?:\\.|[^"\\\n])*"')
 IGNORE = re.compile(r"swifttaste:ignore((?:\s+T\d{3})*)")
 
@@ -274,6 +279,10 @@ def check_source(name: str, source: str, taste: Optional[dict]) -> Tuple[List[Fi
         if not NOT_A_CLOSURE.search(code[max(0, match.start() - 80):match.start()]):
             add(match.start(), "T009", "warning", "Light/dark UIColor closure without @Sendable. With main-actor default isolation it can crash "
                 "while SwiftUI animates. Write UIColor { @Sendable traits in ... }.")
+    endless = ENDLESS.search(code)
+    if endless and not re.search("reduceMotion", code, re.I):
+        add(endless.start(), "T010", "warning", "Endless animation, and this file never asks for Reduce Motion. "
+            "Read accessibilityReduceMotion and let the picture stand still.")
     unsure_colors = len(COMPONENTS.findall(code)) - sum(len(p.findall(code)) for p in (RGB, HSB, GRAY))
     return findings, {"named": set(named) & VIVID, "radii": set(radii), "colors": {color for _, color, _ in literals},
                       "unsure": {("font sizes", unsure_fonts), ("colors", unsure_colors)}}
@@ -359,6 +368,41 @@ def require_booted(device: str) -> None:
         raise TasteError(f"Simulator {device} is not booted. Start it with: xcrun simctl boot {device}")
 
 
+@contextlib.contextmanager
+def accessibility(device: str, *keys: str) -> Iterator[None]:
+    """Switches accessibility settings of the Simulator on, and back to what they were. Apps read them when they start."""
+    defaults = ("xcrun", "simctl", "spawn", device, "defaults")
+    before = {}
+    try:
+        for key in keys:
+            try:
+                before[key] = run(*defaults, "read", "com.apple.Accessibility", key)
+            except TasteError:
+                before[key] = None  # never set
+            run(*defaults, "write", "com.apple.Accessibility", key, "-bool", "true")
+        yield
+    finally:
+        for key, value in before.items():
+            change = ["delete", "com.apple.Accessibility", key] if value is None else \
+                ["write", "com.apple.Accessibility", key, "-bool", "true" if value == "1" else "false"]
+            subprocess.run([*defaults, *change], capture_output=True)
+
+
+def lit_display(device: str, tool: str) -> List[str]:
+    """Screenshot options for the display that is on. Folding phones have two, and simctl refuses to choose. The other one is black."""
+    screens = re.split(r"Screen ID:", run("xcrun", "simctl", "io", device, "enumerate"))[1:]
+    built_in = [screen.split()[0] for screen in screens if re.search(r"Screen Type:\s*Integrated", screen)]
+    if len(built_in) < 2:
+        return []
+    with tempfile.TemporaryDirectory() as folder:
+        for screen_id in built_in:
+            option, target = f"--display={screen_id}", Path(folder, f"{screen_id}.png")
+            run("xcrun", "simctl", "io", device, "screenshot", option, str(target))
+            if subprocess.run([tool, "blank", str(target)]).returncode != 3:
+                return [option]
+    raise TasteError("Every display of this simulator is black. Wake it up first.")
+
+
 def launch_arguments(variant: str) -> List[str]:
     extra = []
     for part in variant.split("+"):
@@ -368,12 +412,12 @@ def launch_arguments(variant: str) -> List[str]:
     return extra
 
 
-def capture(device: str, target: Path, tool: str, wait: float) -> bool:
+def capture(device: str, target: Path, tool: str, wait: float, display: Sequence[str] = ()) -> bool:
     """Waits until the screen stands still. False if it kept moving, for example because of a continuous animation."""
     time.sleep(wait)
     previous, seen = None, 0
     for _ in range(12):
-        run("xcrun", "simctl", "io", device, "screenshot", str(target))
+        run("xcrun", "simctl", "io", device, "screenshot", *display, str(target))
         if subprocess.run([tool, "blank", str(target)]).returncode != 3:
             current = hashlib.sha256(target.read_bytes()).digest()
             if current == previous:
@@ -389,10 +433,10 @@ def shoot(args: argparse.Namespace) -> List[Path]:
     levels = [v.strip() for v in args.levels.split(",") if v.strip()]
     variants = [v.strip() for v in args.variants.split(",") if v.strip()]
     unknown = [v for v in levels if v not in ("before", *LEVELS)]
-    unknown += [v for v in variants if not all(part in VARIANTS or FILL.fullmatch(part) for part in v.split("+"))]
+    unknown += [v for v in variants if not all(part in (*VARIANTS, STILL) or FILL.fullmatch(part) for part in v.split("+"))]
     if unknown or not levels or not variants:
         raise TasteError(f"Unknown or missing value {', '.join(unknown)}. Levels: before, {', '.join(LEVELS)}. "
-                         f"Variants: {', '.join(VARIANTS)}, fill0 to fill999, or several joined like large+bottom.")
+                         f"Variants: {', '.join(VARIANTS)}, {STILL}, fill0 to fill999, or several joined like large+bottom.")
     require_booted(args.device)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -409,16 +453,19 @@ def shoot(args: argparse.Namespace) -> List[Path]:
         # It names a level like every launch, so the real app with its real data never starts.
         run(*start, levels[0], *args.app_args)
         time.sleep(1)
+        display = lit_display(args.device, tool)
         for variant in variants:
             parts = variant.split("+")
             run(*simctl, "ui", args.device, "appearance", "dark" if "dark" in parts else "light")
             run(*simctl, "ui", args.device, "content_size", "accessibility-large" if "large" in parts else "large")
-            for level in levels:
-                run(*start, level, *launch_arguments(variant), *args.app_args)
-                target = out / f"{level}-{variant}.png"
-                still = capture(args.device, target, tool, args.wait)
-                shots.append(target)
-                print(target if still else f"{target} (still moving)")
+            with accessibility(args.device, "ReduceMotionEnabled") if STILL in parts else contextlib.nullcontext():
+                for level in levels:
+                    run(*start, level, *launch_arguments(variant), *args.app_args)
+                    target = out / f"{level}-{variant}.png"
+                    still = capture(args.device, target, tool, args.wait, display)
+                    shots.append(target)
+                    note = "" if still else " (moves although Reduce Motion is on)" if STILL in parts else " (still moving)"
+                    print(f"{target}{note}")
     finally:
         # Leave the Simulator as we found it.
         for setting, value in (("appearance", appearance), ("content_size", text_size)):
@@ -426,6 +473,38 @@ def shoot(args: argparse.Namespace) -> List[Path]:
         if args.clock:
             subprocess.run([*simctl, "status_bar", args.device, "clear"], capture_output=True)
     return shots
+
+
+def targets(args: argparse.Namespace) -> bool:
+    """Asks the running lab for the size of every button. True if all are large enough to tap."""
+    levels = [v.strip() for v in args.levels.split(",") if v.strip()]
+    unknown = [v for v in levels if v not in ("before", *LEVELS)]
+    if unknown or not levels:
+        raise TasteError(f"Unknown or missing level {', '.join(unknown)}. Levels: before, {', '.join(LEVELS)}.")
+    require_booted(args.device)
+    simctl = ("xcrun", "simctl")
+    answer = Path(run(*simctl, "get_app_container", args.device, args.bundle_id, "data"), TARGETS_FILE)
+    fine = True
+    # SwiftUI only describes its buttons while an accessibility client is around.
+    with accessibility(args.device, "AccessibilityEnabled", "ApplicationAccessibilityEnabled"):
+        for level in levels:
+            answer.unlink(missing_ok=True)
+            run(*simctl, "launch", "--terminate-running-process", args.device, args.bundle_id, "-swifttaste", level,
+                "-swifttasteTargets", "YES", *args.app_args)
+            for _ in range(20):
+                if answer.exists():
+                    break
+                time.sleep(0.5)
+            else:
+                raise TasteError(f"{level} did not report its buttons. The lab needs writeTargets(), see references/lab.md.")
+            buttons = json.loads(answer.read_text(encoding="utf-8"))
+            small = [b for b in buttons if min(b["width"], b["height"]) < MIN_TARGET - 0.5]
+            for b in small:
+                print(f"{level}: \"{b['label']}\" is {b['width']:.0f} by {b['height']:.0f} points, needs {MIN_TARGET} by {MIN_TARGET}")
+            print(f"{level}: {len(buttons)} own buttons, {len(small)} too small")
+            fine = fine and not small
+    answer.unlink(missing_ok=True)
+    return fine
 
 
 # --- Hook -----------------------------------------------------------------------------------------------------------
@@ -467,10 +546,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--bundle-id", required=True)
     p.add_argument("--device", required=True, help="UDID of a booted simulator with the app installed")
     p.add_argument("--levels", default="before," + ",".join(LEVELS))
-    p.add_argument("--variants", default=",".join(VARIANTS), help="also fill0 to fill999, or joined: large+bottom")
+    p.add_argument("--variants", default=",".join(VARIANTS), help="also still (Reduce Motion), fill0 to fill999, or joined: large+bottom")
     p.add_argument("--out", default="taste-shots")
     p.add_argument("--wait", type=float, default=2.0, help="seconds before the first look; then it waits until the screen stands still")
     p.add_argument("--clock", metavar="9:41", help="time in the status bar while shooting")
+    p.add_argument("app_args", nargs="*", help="after --: more launch arguments for the app")
+    p = commands.add_parser("targets", help="measure the buttons of every level in the Simulator")
+    p.add_argument("--bundle-id", required=True)
+    p.add_argument("--device", required=True, help="UDID of a booted simulator with the app installed")
+    p.add_argument("--levels", default=",".join(LEVELS))
     p.add_argument("app_args", nargs="*", help="after --: more launch arguments for the app")
     p = commands.add_parser("sheet", help="place screenshots side by side")
     p.add_argument("out")
@@ -516,6 +600,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 if unsure:
                     print(f"not checked, set through variables: {', '.join(unsure)}")
             return 1 if errors or (args.strict and findings) else 0
+        if args.command == "targets":
+            return 0 if targets(args) else 1
         if args.command == "shoot":
             shoot(args)
         else:

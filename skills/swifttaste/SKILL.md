@@ -51,6 +51,17 @@ TASTE sheet <folder>/levels.png "<folder>/before-light.png=Before" "<folder>/bas
 
 `bottom` shows the end of a scrolling screen, `fill50` a value at 50 %. Join variants with `+`. `shoot` waits until the screen stands still and restores the Simulator's settings. More launch arguments for the app go after `--`.
 
+Then measure the buttons and check that movement really stops for people who ask for that:
+
+```bash
+TASTE targets --bundle-id <id> --device <udid> --levels basic,pro,bold,wild
+TASTE shoot --bundle-id <id> --device <udid> --levels bold,wild --variants still --out <folder>
+```
+
+`targets` lists buttons smaller than 44 by 44 points. It sees what is loaded, so rows further down in a lazy list are missing. `still` turns on Reduce Motion while shooting.
+
+If an iPhone Duo simulator is available (`xcrun simctl list devices available`), shoot `light,large,empty,bottom` there too, once closed and once open, into two folders. `shoot` finds the display that is on. It cannot fold the phone: use a simulator tool that can, or ask the person to fold it in the Simulator, and leave it the way it was. Without a Duo, say in the report that it was not checked.
+
 Open every screenshot and look at it. Fix and shoot again until this list is clean:
 
 - nothing cut off, overlapping or hidden behind the tab bar
@@ -60,6 +71,7 @@ Open every screenshot and look at it. Fix and shoot again until this list is cle
 - text contrast is at least 4.5:1, or 3:1 for large text (`TASTE contrast <fg> <bg>`)
 - three- and four-digit numbers, and longer languages such as German, both fit
 - level 4, and every graphic that grows with a value, holds at `fill0,fill50,fill100` and above the goal, for example `fill115`
+- wide displays use the room instead of stretching rows, and backgrounds have no hard edge beside the status bar
 - every button does what it did before. Tap each kind of control once, also while something moves: some crashes only show up then
 - settings changed while tapping are reset before the next screenshots (reinstall the app)
 
@@ -75,6 +87,8 @@ From then on, for every screen:
 2. Use only its colors, radii and type. Reuse the signature where it helps; do not repeat it on every screen.
 3. Run `TASTE check <source folder>`, also after changes made through the shell, which the hook does not see. Look yourself at what it lists as not checked. Fix errors. Judge warnings: fix them or say why they stay.
 4. Take light, dark, large, empty and bottom screenshots, and look at them.
+
+If a skill that reviews SwiftUI code is installed, for example [swiftui-pro](https://github.com/twostraws/SwiftUI-Agent-Skill), run it on the files you changed before you finish. It covers what SwiftTaste does not: outdated API, data flow, performance. For looks, the person's choice and `swifttaste.json` win over its general advice. Do not install it yourself; mention it once if it is missing.
 
 If a screen needs something the lock does not allow, change the file on purpose and tell the person. Never drift silently.
 

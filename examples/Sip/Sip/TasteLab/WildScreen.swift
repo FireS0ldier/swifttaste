@@ -11,12 +11,20 @@ struct WildScreen: View {
     private let ink = Color(light: 0x1A1B4B, dark: 0xFFC9D6)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var width
     @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 200
 
     var body: some View {
         if typeSize.isAccessibilitySize {
             // Large text has to scroll, so the glass is simply full.
-            ScrollView { content(.white, inverse: Color(hex: 0x2036C9)) }.background(Color(hex: 0x2036C9).ignoresSafeArea())
+            let blue = Color(hex: 0x2036C9)
+            ScrollView { content(.white, inverse: blue) }
+                .background(blue.ignoresSafeArea())
+                // Always in reach, also on the short outer display of a folding phone.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    addButton(.white, inverse: blue).padding(.horizontal, 24).padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .trailing).background(blue)
+                }
         } else {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
                 let phase = reduceMotion ? 0.8 : timeline.date.timeIntervalSinceReferenceDate
@@ -48,19 +56,14 @@ struct WildScreen: View {
                 Text("The glass is empty. Pour the first one.").font(.title3.weight(.semibold))
             }
             bubbles(color).frame(maxWidth: .infinity).padding(.top, 20)
-            Spacer(minLength: 24)
+            Spacer(minLength: 8)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(day.streak) days in a row").font(.title3.weight(.bold))
                     Text("\(day.total.grouped) of \(day.goal.grouped) ml today").font(.subheadline.weight(.medium))
                 }
                 Spacer()
-                Button(action: addDrink) {
-                    Image(systemName: "plus").font(.largeTitle.weight(.bold)).foregroundStyle(inverse)
-                        .frame(width: 88, height: 88).background(color, in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add a glass, 250 milliliters")
+                if !typeSize.isAccessibilitySize { addButton(color, inverse: inverse) }
             }
         }
         .foregroundStyle(color)
@@ -68,10 +71,21 @@ struct WildScreen: View {
         .padding(.bottom, 16)
     }
 
+    private func addButton(_ color: Color, inverse: Color) -> some View {
+        Button(action: addDrink) {
+            Image(systemName: "plus").font(.largeTitle.weight(.bold)).foregroundStyle(inverse)
+                .frame(width: 88, height: 88).background(color, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Add a glass, 250 milliliters")
+    }
+
     /// The last four drinks in two loose rows. Older ones are only counted, so the glass never overflows.
     private func bubbles(_ color: Color) -> some View {
         let recent = Array(day.drinks.suffix(4))
-        return VStack(spacing: -14) {
+        // One row on wide displays: two rows would push the title off a short one.
+        let layout = width == .regular && !typeSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: -14))
+        return layout {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(recent.prefix(2)) { bubble($0, color) }
             }

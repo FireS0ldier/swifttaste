@@ -37,6 +37,16 @@ Turn the screen into the thing it describes: a glass that fills, a table you cle
 - Negative tracking clips the right edge of the last digit. Give the last digit normal tracking.
 - With Reduce Motion the picture stands still. With accessibility text sizes a calmer, scrolling version appears.
 
+## Wide and short displays
+
+iPhone Duo has a short outer display and a wide inner one, and iPad windows come in every size. The same screen has to hold on all of them, in every level.
+
+- Choose the layout by the space there is (`horizontalSizeClass`, `ViewThatFits`, an adaptive grid), never by device name or orientation.
+- Use extra width to show more side by side. Do not stretch: a label and its number at opposite edges of a wide display no longer read as one line.
+- Status bar and toolbar may sit at the side. Backgrounds reach under them (`ignoresSafeArea(edges: .horizontal)`), text and buttons do not. A colored hero that stops at the safe area leaves a hard edge.
+- The outer display is short. The main action must be reachable there without hunting, also with large text.
+- Folding must not lose anything: no action, no entry half typed, no selection.
+
 ## Ladder test
 
 Put the four side by side and check:

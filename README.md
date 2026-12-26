@@ -57,15 +57,24 @@ python3 skills/swifttaste/scripts/taste.py check path/to/App
 | T007 | Emoji in interface text | warning | warning |
 | T008 | Icon-only button without an accessibility label | warning | warning |
 | T009 | Light/dark `UIColor` closure that can crash with main-actor default isolation | warning | warning |
+| T010 | Endless animation in a file that never asks for Reduce Motion | warning | warning |
 
-Other commands: `contrast`, `validate`, `shoot` (screenshots of all levels in light, dark, large text, empty, scrolled to the end or at any fill level) and `sheet` (places them side by side). Run any of them with `--help`.
+Other commands: `contrast`, `validate`, `shoot` (screenshots of all levels in light, dark, large text, empty, scrolled to the end, with Reduce Motion or at any fill level), `targets` (measures every button and names those below 44 by 44 points) and `sheet` (places them side by side). Run any of them with `--help`.
+
+`shoot` also works on the folding iPhone Duo: it finds the display that is on. Shoot once closed and once open to see both.
+
+<img src="docs/duo.png" alt="Pro, Bold and Wild on the inner display of iPhone Duo">
+
+## Goes well with
+
+[SwiftUI Pro](https://github.com/twostraws/SwiftUI-Agent-Skill) by Paul Hudson reviews SwiftUI code: outdated API, data flow, performance. SwiftTaste decides how the screen looks. If both are installed, SwiftTaste asks for that review at the end. It is optional.
 
 ## What it does not do
 
 - It cannot measure taste. The checker reads source text and finds known patterns. The choice is yours.
 - It reads Swift with regular expressions, not a compiler, so it can miss things or be wrong. Sizes and colors set through variables are listed as not checked. Add `// swifttaste:ignore T001` to a line to allow an exception.
 - The hook sees files the agent edits with its editing tools, not changes made through the shell. Run `check` for those.
-- Screenshots come from the Simulator. Test on a device before you ship.
+- Screenshots and button sizes come from the Simulator. Test on a device before you ship.
 
 ## Contributing
 

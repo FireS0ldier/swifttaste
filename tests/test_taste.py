@@ -135,6 +135,15 @@ class Source(unittest.TestCase):
         self.assertEqual(rules("Color(uiColor: UIColor { @Sendable traits in a })"), [])
         self.assertEqual(rules("var a: UIColor { b }\nfunc c() -> UIColor { d }\nextension UIColor { }"), [])
 
+    def test_endless_animation(self):
+        for code in (".animation(.linear.repeatForever(), value: on)", "TimelineView(.animation(minimumInterval: 0.1)) { _ in }",
+                     ".phaseAnimator([1, 2]) { view, phase in view }", ".keyframeAnimator(initialValue: 0, repeating: true) { }"):
+            self.assertEqual(rules(code), ["T010"], code)
+            self.assertEqual(rules("@Environment(\\.accessibilityReduceMotion) private var reduceMotion\n" + code), [], code)
+        for code in (".animation(.bouncy, value: score)", "TimelineView(.everyMinute) { _ in }", ".phaseAnimator([1, 2], trigger: count) { }",
+                     "// repeatForever"):
+            self.assertEqual(rules(code), [], code)
+
     def test_icon_only_buttons(self):
         icon = 'Button(action: add) { Image(systemName: "plus") }'
         self.assertEqual(rules(icon), ["T008"])
@@ -296,6 +305,59 @@ class Shoot(unittest.TestCase):
         self.assertEqual((code, err), (2, "error: no screen\n"))
         self.assertEqual([c.args[0][-2:] for c in restore.call_args_list], [["appearance", "dark"], ["content_size", "small"]])
 
+    def test_picks_the_display_that_is_on(self):
+        screens = "Screen ID: 1\n Screen Type: Integrated\n Screen ID: 2\n Screen Type: TVOut\n Screen ID: 3\n Screen Type: Integrated\n"
+
+        def display(listing, black):
+            def fake_run(*command):
+                return listing if command[-1] == "enumerate" else ""
+
+            def blank(command):
+                return mock.Mock(returncode=3 if Path(command[-1]).stem in black else 0)
+
+            with mock.patch.object(taste, "run", fake_run), mock.patch.object(taste.subprocess, "run", blank):
+                return taste.lit_display("X", "sheet")
+
+        self.assertEqual(display(screens, {"3"}), ["--display=1"])
+        self.assertEqual(display(screens, {"1"}), ["--display=3"])
+        self.assertEqual(display(screens[:60], set()), [])
+        with self.assertRaises(taste.TasteError):
+            display(screens, {"1", "3"})
+
+    def test_accessibility_settings_are_put_back(self):
+        def fake_run(*command):
+            if command[-2:] == ("com.apple.Accessibility", "New"):
+                raise taste.TasteError("does not exist")
+            return "0"
+
+        with mock.patch.object(taste, "run", fake_run), mock.patch.object(taste.subprocess, "run") as restore:
+            with self.assertRaises(KeyError), taste.accessibility("X", "Old", "New"):
+                raise KeyError
+        self.assertEqual([c.args[0][5:] for c in restore.call_args_list],
+                         [["write", "com.apple.Accessibility", "Old", "-bool", "false"], ["delete", "com.apple.Accessibility", "New"]])
+
+    def test_measures_buttons(self):
+        def targets(buttons):
+            with tempfile.TemporaryDirectory() as container:
+                Path(container, "tmp").mkdir()
+
+                def fake_run(*command):
+                    if "launch" in command and buttons is not None:
+                        Path(container, taste.TARGETS_FILE).write_text(json.dumps(buttons))
+                    return DEVICES if "list" in command else container if "get_app_container" in command else "0"
+
+                with mock.patch.object(taste, "run", fake_run), mock.patch.object(taste.subprocess, "run"), mock.patch("time.sleep"):
+                    return cli("targets", "--bundle-id", "a.b", "--device", "X", "--levels", "pro")
+
+        large, small = {"label": "Add", "width": 44, "height": 43.7}, {"label": "Skip", "width": 90, "height": 20}
+        self.assertEqual(targets([large])[:2], (0, "pro: 1 own buttons, 0 too small\n"))
+        code, printed, _ = targets([large, small])
+        self.assertEqual(code, 1)
+        self.assertIn('"Skip" is 90 by 20 points', printed)
+        code, _, err = targets(None)
+        self.assertEqual(code, 2)
+        self.assertIn("writeTargets", err)
+
     def test_rejects_unknown_values(self):
         for option, value in (("--levels", "huge"), ("--variants", "dark+sideways"), ("--variants", "fill"), ("--variants", "fill1000")):
             code, _, err = cli("shoot", "--bundle-id", "a.b", "--device", "X", option, value)
@@ -330,6 +392,13 @@ class Repository(unittest.TestCase):
                 target = link[0] or link[1]
                 with self.subTest(page=page.name, link=target):
                     self.assertTrue((page.parent / target).exists())
+
+    def test_documented_lab_matches_the_example(self):
+        guide = (SKILL / "references/lab.md").read_text(encoding="utf-8")
+        example = (ROOT / "examples/Sip/Sip/TasteLab/TasteLab.swift").read_text(encoding="utf-8")
+        for helper in ("scrollToEnd", "writeTargets"):
+            code = re.search(rf"@MainActor\nfunc {helper}\(.*?\n}}\n", example, re.S).group()
+            self.assertIn(code, guide)
 
     def test_documented_lock_is_valid(self):
         text = (SKILL / "references/taste-file.md").read_text(encoding="utf-8")

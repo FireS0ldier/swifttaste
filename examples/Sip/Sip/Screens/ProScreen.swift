@@ -12,28 +12,25 @@ struct ProScreen: View {
     private let accent = Color(light: 0x0B6E8A, dark: 0x55BBD6)
     @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 76
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(day.title).font(.body.weight(.medium)).foregroundStyle(quiet).padding(.top, 16)
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(day.left.grouped).font(.system(size: figure, weight: .semibold)).tracking(-3).monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                    Text("ml left").font(.title3).foregroundStyle(quiet)
+            // Two columns when there is room, so a name and its number stay close together.
+            let columns = width == .regular && !typeSize.isAccessibilitySize
+            let layout = columns ? AnyLayout(HStackLayout(alignment: .top, spacing: 56)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            layout {
+                VStack(alignment: .leading, spacing: 0) {
+                    today
+                    if columns { weekSection }
                 }
-                .padding(.top, 12)
-                .accessibilityElement(children: .combine)
-                budget.padding(.top, 8)
-                rule.padding(.top, 32)
-                heading("Drinks")
-                if day.drinks.isEmpty {
-                    Text("Nothing yet. Start with a glass of water.").foregroundStyle(quiet).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    if !columns { rule.padding(.top, 32) }
+                    drinks
+                    if !columns { weekSection }
                 }
-                ForEach(day.drinks.reversed()) { row($0) }
-                rule.padding(.top, 20)
-                heading("Week")
-                week
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
@@ -46,9 +43,43 @@ struct ProScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 56).background(ink, in: .capsule)
             }
             .buttonStyle(.plain)
+            .frame(maxWidth: 480)
             .padding(.horizontal, 24)
             .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
             .background(paper)
+        }
+    }
+
+    private var today: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(day.title).font(.body.weight(.medium)).foregroundStyle(quiet).padding(.top, 16)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(day.left.grouped).font(.system(size: figure, weight: .semibold)).tracking(-3).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text("ml left").font(.title3).foregroundStyle(quiet)
+            }
+            .padding(.top, 12)
+            .accessibilityElement(children: .combine)
+            budget.padding(.top, 8)
+        }
+    }
+
+    private var drinks: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            heading("Drinks")
+            if day.drinks.isEmpty {
+                Text("Nothing yet. Start with a glass of water.").foregroundStyle(quiet).padding(.vertical, 10)
+            }
+            ForEach(day.drinks.reversed()) { row($0) }
+        }
+    }
+
+    private var weekSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            rule.padding(.top, 20)
+            heading("Week")
+            week
         }
     }
 
