@@ -1,6 +1,6 @@
 ---
 name: swifttaste
-description: Design direction for SwiftUI apps. Shows one screen as four real, running designs (basic, pro, bold, wild), locks the chosen style in swifttaste.json and checks every later screen against it in the Simulator. Use when someone builds, designs, restyles or polishes an iOS or iPadOS screen in SwiftUI, says an app looks generic, boring, ugly or AI-generated, or asks for design options.
+description: Design direction for SwiftUI apps. Shows one screen as four real, running designs (basic, pro, bold, wild), locks the chosen style in swifttaste.json and checks every later screen against it in the Simulator. Use when someone builds, designs, restyles or polishes an iOS or iPadOS screen in SwiftUI, says an app looks generic, boring, ugly or AI-generated, asks for design options, or gets such an app ready for the App Store.
 ---
 
 # SwiftTaste
@@ -13,6 +13,7 @@ Coding agents default to one look: gray rounded cards, an SF Symbol beside every
 
 - `swifttaste.json` exists in the project: the style is decided. Go to **4. Build with the lock**.
 - No file, and the request is about how a screen looks: start at **1**.
+- The app is about to be released, or App Review has asked for something: do **5. Before the App Store**, whatever else the request needs.
 - The person only wants a review: run `TASTE check <source folder>`, take screenshots, report. Change nothing.
 
 ## 1. Understand the screen
@@ -93,6 +94,24 @@ If a skill that reviews SwiftUI code is installed, for example [swiftui-pro](htt
 If a screen needs something the lock does not allow, change the file on purpose and tell the person. Never drift silently.
 
 Remove the lab and the unused levels when the person is done choosing.
+
+## 5. Before the App Store
+
+As soon as the person talks about releasing, submitting or answering App Review, ask them for a screen recording from their own iPhone or iPad. Ask even if they did not mention it. App Review often wants one for a new app ("Information Needed", guideline 2.1), and then the app waits until they answer.
+
+You cannot make this recording: the Simulator does not count. Tell them how:
+
+1. Install the build they want to submit on their device.
+2. Turn on Do Not Disturb and use sample data, so nothing private is visible.
+3. Start Screen Recording in Control Center, then open the app from the Home Screen.
+4. Show the main path from start to finish, then sign-in, permission requests, purchases and account deletion, if the app has them.
+5. Stop, watch it once, and keep the file.
+
+Offer a short shot list for their app, in order, with what to tap. They attach the video in App Store Connect under App Review Information, or to their reply to App Review. Never upload or send it for them without their yes.
+
+If the app needs extra hardware, Apple asks for a filmed video of the device working with that hardware instead of a screen recording.
+
+Say "App Review may ask for this", not "Apple requires it": no published rule demands it from every app.
 
 ## Report
 

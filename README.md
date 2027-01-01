@@ -4,7 +4,7 @@
 
 <img src="docs/levels.png" alt="The same water tracker five times: the generic version, then Basic, Pro, Bold and Wild">
 
-All five are the same app with the same data, running in the iOS Simulator. The first one is what agents tend to build by default. You can open the code in [examples/Sip](examples/Sip).
+All five are the same app with the same data, running in the iOS Simulator. The first one was written on purpose to show the generic look: gradient, cards, an icon on everything. You can open the code in [examples/Sip](examples/Sip).
 
 ## Install
 
@@ -37,6 +37,8 @@ You need macOS with Xcode and an iOS Simulator. `check`, `contrast` and `validat
 2. **You choose** from real screenshots. Mixing is fine: "Pro, with the header from Bold".
 3. **The choice is locked** in [`swifttaste.json`](skills/swifttaste/references/taste-file.md): colors, corner radii, contrast rules and the one idea behind the design.
 4. **Drift gets caught.** When the agent edits a Swift file and leaves the locked style, a hook tells it right away. Projects without a `swifttaste.json` are left alone.
+
+When you get the app ready for the App Store, SwiftTaste also asks you for a screen recording from your own device and tells you what to show. App Review often wants one for a new app.
 
 ## The checker
 
