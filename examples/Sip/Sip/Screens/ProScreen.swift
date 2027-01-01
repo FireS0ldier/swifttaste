@@ -1,39 +1,36 @@
 import SwiftUI
 
-/// Level 2, the chosen style: one surface, type and space do the work, each drink is a segment of the day.
+/// Level 2, the chosen style: the day is one glass, and every drink is a layer in its own color.
 struct ProScreen: View {
     let day: Day
     let addDrink: () -> Void
 
-    private let paper = Color(light: 0xFFFFFF, dark: 0x0E1112)
-    private let ink = Color(light: 0x121617, dark: 0xF0F3F4)
-    private let quiet = Color(light: 0x5F696D, dark: 0x98A3A7)
-    private let line = Color(light: 0xE2E7E9, dark: 0x262C2E)
-    private let accent = Color(light: 0x0B6E8A, dark: 0x55BBD6)
-    @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 76
+    private let paper = Color(light: 0xF5F1E8, dark: 0x101514)
+    private let ink = Color(light: 0x15211F, dark: 0xF2EFE6)
+    private let quiet = Color(light: 0x5C6763, dark: 0x9DA8A3)
+    @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 104
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
         ScrollView {
-            // Two columns when there is room, so a name and its number stay close together.
+            // Two columns when there is room, so the glass keeps its size.
             let columns = width == .regular && !typeSize.isAccessibilitySize
             let layout = columns ? AnyLayout(HStackLayout(alignment: .top, spacing: 56)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             layout {
                 VStack(alignment: .leading, spacing: 0) {
                     today
-                    if columns { weekSection }
+                    if columns { week.padding(.top, 48) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    if !columns { rule.padding(.top, 32) }
-                    drinks
-                    if !columns { weekSection }
+                    DayGlass(day: day, ink: ink, quiet: quiet, height: columns ? 480 : 372).padding(.top, columns ? 20 : 12)
+                    if !columns { week.padding(.top, 32) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 24)
-            .padding(.bottom, 24)
+            .padding(.bottom, 16)
         }
         .foregroundStyle(ink)
         .background(paper.ignoresSafeArea())
@@ -53,86 +50,32 @@ struct ProScreen: View {
 
     private var today: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(day.title).font(.body.weight(.medium)).foregroundStyle(quiet).padding(.top, 16)
+            Text(day.title).font(.body.weight(.medium)).foregroundStyle(quiet).padding(.top, 12)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(day.left.grouped).font(.system(size: figure, weight: .semibold)).tracking(-3).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                Text("ml left").font(.title3).foregroundStyle(quiet)
+                Text(day.left.grouped).font(.system(size: figure, weight: .medium)).tracking(-5).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5).padding(.trailing, 5)
+                Text("ml to go").font(.title3).foregroundStyle(quiet)
             }
-            .padding(.top, 12)
             .accessibilityElement(children: .combine)
-            budget.padding(.top, 8)
         }
-    }
-
-    private var drinks: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            heading("Drinks")
-            if day.drinks.isEmpty {
-                Text("Nothing yet. Start with a glass of water.").foregroundStyle(quiet).padding(.vertical, 10)
-            }
-            ForEach(day.drinks.reversed()) { row($0) }
-        }
-    }
-
-    private var weekSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            rule.padding(.top, 20)
-            heading("Week")
-            week
-        }
-    }
-
-    private var rule: some View { Rectangle().fill(line).frame(height: 1) }
-
-    private func heading(_ title: String) -> some View {
-        Text(title).font(.title3.weight(.semibold)).padding(.top, 24).padding(.bottom, 6).accessibilityAddTraits(.isHeader)
-    }
-
-    private var budget: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            GeometryReader { proxy in
-                let room = proxy.size.width - Double(day.drinks.count) * 3
-                let scale = max(day.goal, day.total)
-                HStack(spacing: 3) {
-                    ForEach(day.drinks) { drink in
-                        RoundedRectangle(cornerRadius: 3).fill(accent).frame(width: max(2, room * Double(drink.milliliters) / Double(scale)))
-                    }
-                    RoundedRectangle(cornerRadius: 3).fill(line)
-                }
-            }
-            .frame(height: 16)
-            Text("\(day.total.grouped) of \(day.goal.grouped) ml").font(.subheadline).monospacedDigit().foregroundStyle(quiet)
-        }
-    }
-
-    private func row(_ drink: Drink) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(drink.name).font(.body.weight(.medium))
-                Text(clock(drink.hour)).font(.footnote).foregroundStyle(quiet)
-            }
-            Spacer()
-            Text("\(drink.milliliters) ml").font(.body.weight(.semibold))
-        }
-        .monospacedDigit()
-        .padding(.vertical, 9)
-        .accessibilityElement(children: .combine)
     }
 
     private var week: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Goal reached \(day.streak) days in a row").font(.subheadline).foregroundStyle(quiet)
-            HStack(alignment: .bottom, spacing: 10) {
+            HStack(spacing: 0) {
                 ForEach(Array(zip(Day.weekdays, day.week).enumerated()), id: \.offset) { index, item in
                     VStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 3).fill(index == 6 ? accent : quiet.opacity(0.35)).frame(height: 4 + 22 * item.1)
-                        if !typeSize.isAccessibilitySize { Text(item.0).font(.footnote).foregroundStyle(quiet) }
+                        MiniGlass(share: item.1 * 1_000 / Double(day.goal), isToday: index == 6, outline: quiet).frame(width: 26, height: 34)
+                        if !typeSize.isAccessibilitySize {
+                            Text(item.0).font(.footnote.weight(index == 6 ? .semibold : .regular)).foregroundStyle(index == 6 ? ink : quiet)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Liters per day for the last seven days")
+            .accessibilityLabel("How full each of the last seven days was")
         }
     }
 }

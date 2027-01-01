@@ -3,6 +3,9 @@
 ## 0.3.1
 
 - Before a release, SwiftTaste asks you for a screen recording from your own device, because App Review often wants one for a new app.
+- The example app has new Pro, Bold and Wild designs, all drawn in code: a glass whose layers are your drinks, a climb to the summit, and digits that fill up.
+- The level guide asks for a picture drawn from the app's subject from Pro upward, and for a thumbnail test.
+- An empty `radii` list in `swifttaste.json` now allows no corner radius. Before, it turned the check off.
 - The README says plainly that the "Before" screen was written on purpose.
 
 ## 0.3.0

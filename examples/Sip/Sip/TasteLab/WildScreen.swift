@@ -1,147 +1,158 @@
 #if DEBUG
+import CoreText
 import SwiftUI
 
-/// Level 4: the screen is the glass. Everything under water changes color.
+/// Level 4: the number is the glass. Its digits fill up while you drink, and the drinks pile up below.
 struct WildScreen: View {
     let day: Day
     let addDrink: () -> Void
 
-    private let air = Color(light: 0xF7CBD6, dark: 0x140F2B)
-    private let water = Color(light: 0x2036C9, dark: 0x3A50F0)
-    private let ink = Color(light: 0x1A1B4B, dark: 0xFFC9D6)
+    private let air = Color(light: 0xD9FF3F, dark: 0x0B0D05)
+    private let hollow = Color(light: 0xB9E01F, dark: 0x262C0E)
+    private let liquid = Color(light: 0x2B2BFF, dark: 0xD9FF3F)
+    private let foam = Color(light: 0x8C8CFF, dark: 0x8FAE1E)
+    private let ink = Color(light: 0x0B0D05, dark: 0xD9FF3F)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
-    @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 200
 
     var body: some View {
-        if typeSize.isAccessibilitySize {
-            // Large text has to scroll, so the glass is simply full.
-            let blue = Color(hex: 0x2036C9)
-            ScrollView { content(.white, inverse: blue) }
-                .background(blue.ignoresSafeArea())
+        Group {
+            if typeSize.isAccessibilitySize {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        heading
+                        digits.frame(height: 300)
+                        ForEach(day.drinks.reversed()) { pill($0) }
+                        streak
+                    }
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 // Always in reach, also on the short outer display of a folding phone.
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    addButton(.white, inverse: blue).padding(.horizontal, 24).padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, alignment: .trailing).background(blue)
+                    addButton.padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .trailing).background(air)
                 }
-        } else {
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
-                let phase = reduceMotion ? 0.8 : timeline.date.timeIntervalSinceReferenceDate
-                let surface = Wave(level: day.fraction, phase: phase)
-                ZStack {
-                    air.ignoresSafeArea()
-                    Wave(level: day.fraction + 0.012, phase: phase * 0.7 + 2).fill(water.opacity(0.35)).ignoresSafeArea()
-                    surface.fill(water).ignoresSafeArea()
-                    content(ink, inverse: air)
-                    content(.white, inverse: water)
-                        .mask { surface.ignoresSafeArea() }
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+            } else {
+                let wide = width == .regular
+                let layout = wide ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 32)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                VStack(alignment: .leading, spacing: 12) {
+                    heading
+                    layout {
+                        digits.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        pile.frame(maxWidth: wide ? 350 : .infinity).frame(height: 236)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+            }
+        }
+        .foregroundStyle(ink)
+        .background(air.ignoresSafeArea())
+    }
+
+    private var heading: some View {
+        Text(day.left > 0 ? "\(day.title). Milliliters missing:" : "\(day.title). Full to the brim.").font(.title2.weight(.bold)).padding(.top, 8)
+    }
+
+    private var streak: some View { Text("\(day.streak) full days in a row").font(.subheadline.weight(.semibold)) }
+
+    private var digits: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+            let phase = reduceMotion ? 0.9 : timeline.date.timeIntervalSinceReferenceDate
+            Canvas { context, size in
+                let number = BigNumber.path(String(day.left), in: CGRect(origin: .zero, size: size))
+                context.fill(number, with: .color(hollow))
+                var glass = context
+                glass.clip(to: number)
+                func wave(_ lift: Double, _ speed: Double, _ shift: Double) -> Path {
+                    let surface = size.height * (1 - min(max(day.fraction, 0.03), 1.05)) - lift
+                    return Path { p in
+                        p.move(to: CGPoint(x: 0, y: size.height))
+                        for step in 0...60 {
+                            let x = Double(step) / 60
+                            p.addLine(to: CGPoint(x: size.width * x, y: surface + sin(x * 7.5 + phase * speed + shift) * 9 + sin(x * 13 - phase * speed * 0.7) * 4))
+                        }
+                        p.addLine(to: CGPoint(x: size.width, y: size.height))
+                        p.closeSubpath()
+                    }
+                }
+                glass.fill(wave(12, 0.9, 2), with: .color(foam))
+                glass.fill(wave(0, 1.3, 0), with: .color(liquid))
+                for n in 0..<34 where day.fraction > 0.03 { // bubbles rise and start again at the bottom
+                    let x = scatter(n), r = 2.5 + Double(n % 5) * 1.8
+                    let way = (scatter(n, 1) + phase * (0.02 + Double(n % 3) * 0.008)).truncatingRemainder(dividingBy: 1)
+                    let y = size.height - way * (size.height * day.fraction - 26)
+                    glass.fill(Path(ellipseIn: CGRect(x: x * size.width - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(air.opacity(0.9)))
                 }
             }
-            .animation(reduceMotion ? nil : .spring(duration: 0.8), value: day.total)
+        }
+        .animation(reduceMotion ? nil : .spring(duration: 0.8), value: day.total)
+        .accessibilityElement()
+        .accessibilityLabel("\(day.left.grouped) milliliters left, \(day.total.grouped) of \(day.goal.grouped) done")
+    }
+
+    /// The last four drinks, dropped on a heap. Older ones are only counted.
+    private var pile: some View {
+        let recent = Array(day.drinks.suffix(4))
+        let places: [(x: Double, y: Double, turn: Double)] = [(0, 176, -3), (0.02, 116, 5), (0.01, 56, -6), (0.24, -6, 5)]
+        return GeometryReader { proxy in
+            ForEach(Array(recent.enumerated()), id: \.element.id) { index, drink in
+                let place = places[index]
+                pill(drink).rotationEffect(.degrees(place.turn)).offset(x: place.x * proxy.size.width, y: place.y)
+            }
+            if recent.isEmpty { Text("Bone dry. Pour the first one.").font(.title2.weight(.bold)).offset(y: 90) }
+            VStack(alignment: .trailing, spacing: 14) {
+                Text("\(day.total.grouped) of \(day.goal.grouped)\n\(day.streak) full days in a row").font(.footnote.weight(.semibold)).multilineTextAlignment(.trailing)
+                addButton
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         }
     }
 
-    private func content(_ color: Color, inverse: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("\(day.title), \(day.left > 0 ? "room for another" : "filled to the brim")").font(.title3.weight(.semibold)).padding(.top, 16)
-            tightNumber(day.left.grouped).font(.system(size: figure, weight: .bold, design: .rounded))
-                .lineLimit(1).minimumScaleFactor(0.3)
-                .frame(maxWidth: .infinity, minHeight: 210, alignment: .leading)
-                .padding(.trailing, 14)
-                .accessibilityLabel("\(day.left.grouped) milliliters left")
-            if day.drinks.isEmpty {
-                Text("The glass is empty. Pour the first one.").font(.title3.weight(.semibold))
-            }
-            bubbles(color).frame(maxWidth: .infinity).padding(.top, 20)
-            Spacer(minLength: 8)
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(day.streak) days in a row").font(.title3.weight(.bold))
-                    Text("\(day.total.grouped) of \(day.goal.grouped) ml today").font(.subheadline.weight(.medium))
-                }
-                Spacer()
-                if !typeSize.isAccessibilitySize { addButton(color, inverse: inverse) }
-            }
+    private func pill(_ drink: Drink) -> some View {
+        HStack(spacing: 8) {
+            Text("\(drink.milliliters)").font(.title2.weight(.heavy)).monospacedDigit()
+            Text(drink.name).font(.body.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
         }
-        .foregroundStyle(color)
-        .padding(.horizontal, 24)
-        .padding(.bottom, 16)
+        .foregroundStyle(air)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 13)
+        .background(ink, in: .capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(drink.name), \(drink.milliliters) milliliters")
     }
 
-    private func addButton(_ color: Color, inverse: Color) -> some View {
+    private var addButton: some View {
         Button(action: addDrink) {
-            Image(systemName: "plus").font(.largeTitle.weight(.bold)).foregroundStyle(inverse)
-                .frame(width: 88, height: 88).background(color, in: .circle)
+            Image(systemName: "plus").font(.system(size: 40, weight: .heavy)).foregroundStyle(air)
+                .frame(width: 104, height: 104).background(liquid, in: .circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Add a glass, 250 milliliters")
     }
-
-    /// The last four drinks in two loose rows. Older ones are only counted, so the glass never overflows.
-    private func bubbles(_ color: Color) -> some View {
-        let recent = Array(day.drinks.suffix(4))
-        // One row on wide displays: two rows would push the title off a short one.
-        let layout = width == .regular && !typeSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: -14))
-        return layout {
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(recent.prefix(2)) { bubble($0, color) }
-            }
-            .offset(x: -14)
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(recent.dropFirst(2)) { bubble($0, color) }
-            }
-            .offset(x: 18)
-            if day.drinks.count > 4 {
-                Text("and \(day.drinks.count - 4) more").font(.subheadline.weight(.medium)).padding(.top, 24)
-            }
-        }
-    }
-
-    private func bubble(_ drink: Drink, _ color: Color) -> some View {
-        let size = 104 + Double(min(drink.milliliters, 600)) / 600 * 48
-        return VStack(spacing: 0) {
-            Text("\(drink.milliliters)").font(.title2.weight(.bold)).monospacedDigit()
-            Text(drink.name).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
-        }
-        .minimumScaleFactor(0.5)
-        .padding(12)
-        .frame(width: size, height: size)
-        .background(color.opacity(0.16), in: .circle)
-        .overlay { Circle().strokeBorder(color.opacity(0.7), lineWidth: 1.5) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(drink.name), \(drink.milliliters) milliliters")
-    }
 }
 
-private nonisolated struct Wave: Shape {
-    var level: Double
-    let phase: Double
-
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let surface = rect.height * (1 - min(max(level, 0.04), 0.94))
-        return Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-            for step in 0...60 {
-                let x = Double(step) / 60
-                let ripple = sin(x * .pi * 2 + phase * 1.1) * 9 + sin(x * .pi * 3.4 - phase * 0.8) * 5
-                path.addLine(to: CGPoint(x: rect.minX + rect.width * x, y: rect.minY + surface + ripple))
+/// The digits as one shape, stretched to fill a rectangle.
+private enum BigNumber {
+    static func path(_ text: String, in rect: CGRect) -> Path {
+        let font = UIFont.systemFont(ofSize: 300, weight: .black, width: .compressed)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font, .kern: -2]))
+        let outline = CGMutablePath()
+        for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
+            let count = CTRunGetGlyphCount(run)
+            var glyphs = [CGGlyph](repeating: 0, count: count), positions = [CGPoint](repeating: .zero, count: count)
+            CTRunGetGlyphs(run, CFRange(), &glyphs)
+            CTRunGetPositions(run, CFRange(), &positions)
+            for (glyph, position) in zip(glyphs, positions) {
+                if let shape = CTFontCreatePathForGlyph(font, glyph, nil) { outline.addPath(shape, transform: .init(translationX: position.x, y: position.y)) }
             }
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.closeSubpath()
         }
+        let box = outline.boundingBoxOfPath
+        guard box.width > 0, box.height > 0 else { return Path() }
+        var fit = CGAffineTransform(translationX: rect.minX, y: rect.maxY).scaledBy(x: rect.width / box.width, y: -rect.height / box.height)
+            .translatedBy(x: -box.minX, y: -box.minY)
+        return Path(outline.copy(using: &fit) ?? outline)
     }
-}
-
-/// Tight numerals. The last digit keeps normal tracking, otherwise its right edge is clipped.
-private func tightNumber(_ value: String) -> Text {
-    Text("\(Text(String(value.dropLast())).tracking(-10))\(Text(String(value.suffix(1))))")
 }
 #endif

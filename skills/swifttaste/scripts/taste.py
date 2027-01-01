@@ -248,7 +248,7 @@ def check_source(name: str, source: str, taste: Optional[dict]) -> Tuple[List[Fi
         permitted = {number(str(r)) for r in taste.get("radii", [])}
         for match in RADIUS.finditer(code):
             value = number(match.group(1) or match.group(2))
-            if permitted and value not in permitted:
+            if "radii" in taste and value not in permitted:
                 add(match.start(), "T005", "error", f"Corner radius {value} is not in {TASTE_FILE}.")
     for match in GRADIENT.finditer(code):
         used = set(re.findall(r"\.(\w+)", match.group()))

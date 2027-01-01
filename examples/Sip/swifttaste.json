@@ -1,22 +1,23 @@
 {
   "version": 1,
   "level": "pro",
-  "idea": "The day as a budget: every drink is one segment.",
-  "signature": "Segmented day bar",
+  "idea": "The day is one glass. Every drink is a layer in its own color, the first one at the bottom.",
+  "signature": "DayGlass, a drawn tumbler with a label beside every layer",
   "colors": {
-    "paper": { "light": "#FFFFFF", "dark": "#0E1112" },
-    "ink": { "light": "#121617", "dark": "#F0F3F4" },
-    "quiet": { "light": "#5F696D", "dark": "#98A3A7" },
-    "line": { "light": "#E2E7E9", "dark": "#262C2E" },
-    "accent": { "light": "#0B6E8A", "dark": "#55BBD6" }
+    "paper": { "light": "#F5F1E8", "dark": "#101514" },
+    "ink": { "light": "#15211F", "dark": "#F2EFE6" },
+    "quiet": { "light": "#5C6763", "dark": "#9DA8A3" },
+    "water": { "light": "#2A93AE", "dark": "#3CA9C4" },
+    "sparkling": { "light": "#8FD3DC", "dark": "#8FD3DC" },
+    "tea": { "light": "#C3C85F", "dark": "#B9BF58" },
+    "light": { "light": "#FFFFFF", "dark": "#FFFFFF" }
   },
-  "systemColors": ["black", "clear"],
-  "radii": [3],
+  "systemColors": ["clear"],
+  "radii": [],
   "contrast": [
     { "text": "ink", "on": "paper", "min": 7 },
     { "text": "quiet", "on": "paper", "min": 4.5 },
-    { "text": "accent", "on": "paper", "min": 4.5 },
     { "text": "paper", "on": "ink", "min": 7 }
   ],
-  "never": ["Cards", "Icons beside section titles", "A second accent color"]
+  "never": ["Cards", "Icons beside section titles", "Drink colors on text or buttons"]
 }

@@ -100,6 +100,8 @@ class Source(unittest.TestCase):
         self.assertEqual(rules(".rect(cornerRadius: 12.5)", LOCK), [])
         self.assertEqual(rules(".rect(cornerRadius: 30)", LOCK), ["T005"])
         self.assertEqual(rules("x.cornerRadius(8)", LOCK), ["T005"])
+        self.assertEqual(rules("x.cornerRadius(8)", {**LOCK, "radii": []}), ["T005"])
+        self.assertEqual(rules("x.cornerRadius(8)", {k: v for k, v in LOCK.items() if k != "radii"}), [])
 
     def test_no_lock_means_no_lock_rules(self):
         self.assertEqual(rules("Color(hex: 0xABCDEF).cornerRadius(8)"), [])

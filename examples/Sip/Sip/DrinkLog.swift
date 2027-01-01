@@ -78,6 +78,12 @@ extension Color {
     }
 }
 
+/// Scattered but always the same value from 0 to 1, so bubbles and stars look random and stay put.
+nonisolated func scatter(_ n: Int, _ row: Double = 0) -> Double {
+    let value = sin(Double(n) * 12.9898 + row * 78.233) * 43_758.5453
+    return value - value.rounded(.down)
+}
+
 func clock(_ hour: Double) -> String {
     let minutes = Int((hour * 60).rounded())
     return "\(minutes / 60):" + (minutes % 60 < 10 ? "0" : "") + "\(minutes % 60)"

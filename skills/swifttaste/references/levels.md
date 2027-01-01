@@ -4,14 +4,26 @@ Same data, same actions, same care. What rises is how much the screen dares.
 
 | | 1 Basic | 2 Pro | 3 Bold | 4 Wild |
 |---|---|---|---|---|
-| Structure | System containers | One continuous surface | A hero plus a calm rest | The whole screen is the idea |
+| Structure | System containers | One continuous surface | A scene from edge to edge, calm text on it | The whole screen is the idea |
 | Hierarchy from | Order and text styles | Type size, spacing, alignment | One large data graphic | A metaphor the data drives |
 | Color | System colors, one tint | Neutral, one own accent | A scene with a reason | Two strong colors, inverted |
-| Main graphic | One bar | Small, dense, exact | One, drawn for this data | The screen itself |
+| Main graphic | One bar | One object from the subject, drawn exactly | A full scene the data moves through | The screen itself |
 | Motion | System only | System only | One entrance at most | Continuous, stops with Reduce Motion |
 | Risk | Forgettable | Too quiet | Hero steals space | Legibility |
 
 The table describes the main graphic. Data the current screen shows elsewhere, such as a week of small bars, stays in every level.
+
+## Draw something
+
+From Pro upward every level needs a picture drawn from the app's subject. Bigger type and a new background color are not a design. The step from the old screen has to be obvious at first glance.
+
+1. List the real things in the subject: the glass, the route, the pan, the shelf. Pick one that can carry the data.
+2. Let the data shape the drawing. Each entry is a layer, a stop or a piece, so chart and list become one.
+3. Draw it in `Canvas` or with `Path`, without image files. Give it light from one side, a shadow, an edge, and two or three tones per surface. Flat shapes in one color look like placeholders.
+4. Spend the time here. Take a screenshot, look at it at full size, name the weakest part, fix it, and repeat at least three times.
+5. Use scattered values for bubbles, stars or leaves, computed from the index so they stay put. Regular steps show as lines.
+
+Thumbnail test: shrink the sheet until text is unreadable. Each level must still be recognizable by shape and color alone, and nobody should mistake Pro for the old screen.
 
 ## 1 Basic
 
@@ -19,11 +31,11 @@ Use what iOS gives you and do it properly: navigation title, grouped background,
 
 ## 2 Pro
 
-No cards. Group with space and hairlines. One number is clearly the largest; everything else has two sizes at most. Each small graphic answers a question ("which meal was the big one?", "am I getting more regular?"). One accent color, used only for data or state, not decoration. Tight tracking on large numerals, monospaced digits wherever numbers change.
+No cards. Group with space and hairlines. One drawn object from the subject carries the day, exact enough to read values from it. One number is clearly the largest; everything else has two sizes at most. Each small graphic answers a question ("which meal was the big one?", "am I getting more regular?"). Color belongs to the data, not to decoration; text and buttons stay neutral. Tight tracking on large numerals, monospaced digits wherever numbers change.
 
 ## 3 Bold
 
-Find the one thing that is true only for this app and make it the hero: the path of a day, the shape of a route, the rhythm of a week. Color needs a reason you can say aloud ("it is 5 pm, so the sky is at dusk"). Everything below the hero is as calm as level 2.
+Find the one thing that is true only for this app and make it the hero: a climb to the goal, the shape of a route, the rhythm of a week. Build it as a scene with depth: far, middle, near. Color needs a reason you can say aloud ("it is 5 pm, so the sky is at dusk"). Text on the scene is as calm as level 2 and stands on a quiet area with enough contrast.
 
 If you could swap the app's name and the hero would still fit, look for a better idea.
 

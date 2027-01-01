@@ -6,8 +6,8 @@ The lock. It lives in the project root and is short enough to read before every 
 {
   "version": 1,
   "level": "pro",
-  "idea": "The day as a budget: every drink is one segment.",
-  "signature": "Segmented day bar",
+  "idea": "The day is one glass. Every drink is a layer, the first one at the bottom.",
+  "signature": "Drawn glass with a label beside every layer",
   "colors": {
     "paper":  { "light": "#FFFFFF", "dark": "#0E1112" },
     "ink":    { "light": "#121617", "dark": "#F0F3F4" },
@@ -28,7 +28,7 @@ The lock. It lives in the project root and is short enough to read before every 
 | `version`, `level` | must be `1` and one of `basic`, `pro`, `bold`, `wild` |
 | `colors` | hex colors in Swift code must be listed here |
 | `systemColors` | named colors such as `.orange` must be listed here |
-| `radii` | literal corner radii must be listed here |
+| `radii` | literal corner radii must be listed here; an empty list allows none, leaving the key out turns the check off |
 | `contrast` | each pair is measured in light and dark |
 | `idea`, `signature`, `never` | read by the agent, not checked |
 
